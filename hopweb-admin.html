@@ -12,7 +12,7 @@ button,input{font:inherit}button{border:0;border-radius:9px;background:#075e54;c
 .hidden{display:none!important}.wrap{max-width:1100px;margin:auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
 header{background:#075e54;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
 header strong{font-size:18px;flex:1}header small{display:block;opacity:.85;font-size:12px}
-.login{width:min(92%,400px);margin:10vh auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 30px #0001}
+.login{width:min(92%,500px);margin:10vh auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 30px #0001}
 .login h1{margin:0 0 8px;font-size:23px}.login p{color:#64748b;line-height:1.7}
 input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin:7px 0;direction:ltr;text-align:left}
 .login button{width:100%;margin-top:8px}.status{padding:9px 14px;background:#fff3cd;color:#725500;font-size:13px}
@@ -46,7 +46,7 @@ input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin:
 <div id="layout" class="layout hidden">
 <aside class="sidebar"><div class="sidehead">تمام صارفین کی چیٹس</div><div id="chatList"></div></aside>
 <section class="conversation">
-<div id="chatHead" class="chathead"><b>گفتگو منتخب کریں</b><small>بائیں طرف سے کسی صارف کی چیٹ منتخب کریں۔</small></div>
+<div id="chatHead" class="chathead"><b>گفتگو منتخب کریں</b><small>کسی صارف کی چیٹ منتخب کریں۔</small></div>
 <div id="messages" class="messages"><div class="empty">ابھی کوئی چیٹ منتخب نہیں کی گئی۔</div></div>
 <div id="composer" class="composer hidden"><input id="reply" maxlength="4000" placeholder="جواب لکھیں…"><button id="sendBtn">جواب بھیجیں</button></div>
 </section>
@@ -55,53 +55,87 @@ input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin:
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import {getDatabase,ref,onChildAdded,onChildChanged,get,push,set} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+import {getDatabase,ref,onValue,onChildAdded,push,set} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyDcbekuMmpM5thGVm5VVf64univ8YHscec",
  authDomain:"user-live-chat-web.firebaseapp.com",
- databaseURL:"https://user-live-chat-web-default-rtdb.firebaseio.com",
+ databaseURL:"https://user-live-chat-web-default-rtdb.firebaseio.com/",
  projectId:"user-live-chat-web",
  messagingSenderId:"122086002857",
  appId:"1:122086002857:web:f4a0459c8be0bd3d58d9b8"
 };
 const ADMIN_EMAIL="fahadwaran63410@gmail.com";
 const $=id=>document.getElementById(id);
-const status=(s,bad=false)=>{$("status").textContent=s;$("status").style.background=bad?"#fee2e2":"#fff3cd";$("status").style.color=bad?"#991b1b":"#725500"};
+const showStatus=(message,bad=false)=>{$("status").textContent=message;$("status").style.background=bad?"#fee2e2":"#fff3cd";$("status").style.color=bad?"#991b1b":"#725500"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
-let selectedUid=null,stopMessages=null,chatCache={};
+let selectedUid=null,stopMessages=null,stopChats=null;
 function timeLabel(ts){try{return new Date(ts||Date.now()).toLocaleString("ur-PK",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})}catch{return ""}}
-function drawChat(uid,profile={}){
- chatCache[uid]={...(chatCache[uid]||{}),profile};
- let item=document.querySelector('[data-uid="'+uid+'"]');
- if(!item){item=document.createElement("div");item.className="chatitem";item.dataset.uid=uid;item.addEventListener("click",()=>openChat(uid));$("chatList").prepend(item)}
- const p=chatCache[uid].profile||{};
- item.innerHTML="";
- const b=document.createElement("b");b.textContent=p.phone||("صارف "+uid.slice(0,8));
- const small=document.createElement("small");small.textContent=p.lastMessage||"نئی گفتگو";
- item.append(b,small);item.classList.toggle("active",uid===selectedUid);
-}
 function addMessage(data){
  const el=document.createElement("div");el.className="msg "+(data.sender==="admin"?"admin":"user");
  el.append(document.createTextNode(data.text||""));
  const t=document.createElement("time");t.textContent=(data.sender==="admin"?"آپ • ":"صارف • ")+timeLabel(data.createdAt);
  el.append(t);$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;
 }
-async function openChat(uid){
- selectedUid=uid;document.querySelectorAll(".chatitem").forEach(x=>x.classList.toggle("active",x.dataset.uid===uid));
- const p=chatCache[uid]?.profile||{};
- $("chatHead").innerHTML="";
- const b=document.createElement("b");b.textContent=p.phone||("صارف "+uid.slice(0,8));
+function openChat(uid,profile){
+ selectedUid=uid;
+ document.querySelectorAll(".chatitem").forEach(x=>x.classList.toggle("active",x.dataset.uid===uid));
+ $("chatHead").replaceChildren();
+ const b=document.createElement("b");b.textContent=profile.phone||("صارف "+uid.slice(0,8));
  const sm=document.createElement("small");sm.textContent="چیٹ ID: "+uid;
  $("chatHead").append(b,sm);
- $("messages").innerHTML="";$("composer").classList.remove("hidden");
+ $("messages").replaceChildren();$("composer").classList.remove("hidden");
  if(stopMessages){stopMessages();stopMessages=null}
- const messagesRef=ref(db,"chats/"+uid+"/messages");
- stopMessages=onChildAdded(messagesRef,s=>{
-  const data=s.val()||{};
-  const node=document.createElement("div");node.dataset.mid=s.key;
-  node.className="msg "+(data.sender==="admin"?"admin":"user");
-  node.append(document.createTextNode(data.text||""));
-  const t=document.createElement("time");t.textContent=(data.sender==="admin"?"آپ • ":"صارف • ")+timeLabel(data.createdAt);
-  node.append(t);$("messages").append(node);$("messages").scrollTop=$("messages").scrollHeight;
- });>
+ stopMessages=onChildAdded(ref(db,"chats/"+uid+"/messages"),snap=>addMessage(snap.val()||{}),err=>showStatus("پیغامات لوڈ نہیں ہوئے: "+err.message,true));
+}
+function loadChats(){
+ if(stopChats)stopChats();
+ $("chatList").replaceChildren();
+ stopChats=onChildAdded(ref(db,"chats"),snap=>{
+  const uid=snap.key,data=snap.val()||{},profile=data.profile||{};
+  let item=document.querySelector('[data-uid="'+uid+'"]');
+  if(!item){item=document.createElement("div");item.className="chatitem";item.dataset.uid=uid;item.addEventListener("click",()=>openChat(uid,profile));$("chatList").prepend(item)}
+  item.onclick=()=>openChat(uid,profile);
+  item.replaceChildren();
+  const b=document.createElement("b");b.textContent=profile.phone||("صارف "+uid.slice(0,8));
+  const small=document.createElement("small");small.textContent=profile.lastMessage||"نئی گفتگو";
+  item.append(b,small);
+ },err=>showStatus("چیٹس پڑھنے کی اجازت نہیں ملی: "+err.message,true));
+}
+$("loginBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password){showStatus("ای میل اور پاس ورڈ درج کریں۔",true);return}
+ $("loginBtn").disabled=true;showStatus("لاگ اِن کیا جا رہا ہے…");
+ try{
+  const credential=await signInWithEmailAndPassword(auth,email,password);
+  if((credential.user.email||"").toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+   await signOut(auth);showStatus("یہ ای میل ایڈمن اکاؤنٹ نہیں ہے۔",true);return;
+  }
+ }catch(e){showStatus("لاگ اِن ناکام: "+(e.code||e.message),true)}
+ finally{$("loginBtn").disabled=false}
+});
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
+$("logout").addEventListener("click",()=>signOut(auth));
+$("sendBtn").addEventListener("click",async()=>{
+ const text=$("reply").value.trim();if(!text||!selectedUid)return;
+ $("sendBtn").disabled=true;
+ try{
+  await set(push(ref(db,"chats/"+selectedUid+"/messages")),{sender:"admin",text,createdAt:Date.now()});
+  $("reply").value="";showStatus("جواب بھیج دیا گیا۔");
+ }catch(e){showStatus("جواب نہیں بھیجا جا سکا: "+(e.code||e.message),true)}
+ finally{$("sendBtn").disabled=false}
+});
+$("reply").addEventListener("keydown",e=>{if(e.key==="Enter")$("sendBtn").click()});
+onValue(ref(db,".info/connected"),snap=>{
+ if(snap.val()===true)showStatus("Firebase سے رابطہ قائم ہوگیا۔");
+ else showStatus("Firebase سے رابطہ قائم کیا جا رہا ہے…");
+},err=>showStatus("Firebase رابطے میں مسئلہ: "+err.message,true));
+onAuthStateChanged(auth,async user=>{
+ if(!user){$("login").classList.remove("hidden");$("layout").classList.add("hidden");$("logout").classList.add("hidden");if(stopChats){stopChats();stopChats=null}showStatus("Firebase تیار ہے۔ ایڈمن لاگ اِن کریں۔");return}
+ if((user.email||"").toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await signOut(auth);showStatus("یہ اکاؤنٹ ایڈمن کے لیے مجاز نہیں۔",true);return}
+ $("login").classList.add("hidden");$("layout").classList.remove("hidden");$("logout").classList.remove("hidden");
+ showStatus("ایڈمن لاگ اِن ہوگیا۔ چیٹس لوڈ ہو رہی ہیں۔");loadChats();
+});
+</script>
+</body>
+</html>

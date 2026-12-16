@@ -53,16 +53,18 @@
       flex-direction: column;
       width: 100%;
       height: 100dvh;
-      max-width: 540px;
+      max-width: 620px;
       margin: 0 auto;
       background: var(--wa-surface);
+      box-shadow: 0 0 32px rgba(15, 23, 42, .10);
       overflow: hidden;
     }
 
     .header {
       background: var(--wa-primary);
       color: #fff;
-      padding: 12px 14px;
+      padding: 13px 16px;
+      min-height: 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -146,25 +148,33 @@
       flex: 1;
       overflow-y: auto;
       padding: 12px;
-      background: var(--wa-bg);
+      background-color: #e9e5dc;
+      background-image: radial-gradient(rgba(7,94,84,.055) .7px, transparent .7px);
+      background-size: 17px 17px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .msg-row {
       display: flex;
       flex-direction: column;
-      max-width: 84%;
+      max-width: min(86%, 440px);
+      animation: messageIn .16s ease-out;
+    }
+
+    @keyframes messageIn {
+      from { opacity: .72; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .msg-row.user { align-self: flex-end; }
     .msg-row.admin { align-self: flex-start; }
 
     .bubble {
-      padding: 8px 12px;
-      border-radius: 12px;
-      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
+      padding: 9px 13px;
+      border-radius: 15px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.10);
       word-break: break-word;
     }
 
@@ -185,8 +195,9 @@
 
     .attach-box img {
       max-width: 100%;
-      max-height: 210px;
-      border-radius: 6px;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 9px;
       display: block;
       margin-bottom: 6px;
     }
@@ -199,32 +210,52 @@
 
     .pending-bar {
       display: none;
-      padding: 6px 12px;
-      background: #f1f5f9;
+      padding: 10px 12px;
+      background: #fff;
       border-top: 1px solid var(--wa-border);
       font-size: 12px;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
     }
 
     .pending-bar.show { display: flex; }
+    .preview-main { display:flex; align-items:center; gap:11px; min-width:0; flex:1; }
+    .preview-thumb {
+      width:72px; height:72px; flex:0 0 72px; object-fit:cover;
+      border-radius:10px; background:#edf2f4; display:none;
+      border:1px solid #e2e8f0;
+    }
+    .preview-file-icon {
+      width:54px; height:54px; flex:0 0 54px; display:flex;
+      align-items:center; justify-content:center; border-radius:10px;
+      background:#e8f3f1; color:var(--wa-primary); font-size:24px;
+    }
+    .preview-info { min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .preview-title { font-weight:700; color:var(--wa-text); font-size:13px; }
+    .preview-sub { color:var(--wa-subtext); font-size:11px; }
+    .remove-file {
+      border:1px solid #fecaca; background:#fff5f5; color:var(--danger);
+      border-radius:9px; padding:7px 10px; font-family:inherit;
+      font-weight:700; cursor:pointer; flex-shrink:0;
+    }
 
     .composer {
       display: flex;
       align-items: flex-end;
       gap: 8px;
-      padding: 8px 10px calc(8px + var(--safe-bottom)) 10px;
-      background: var(--wa-muted);
+      padding: 10px 12px calc(10px + var(--safe-bottom)) 12px;
+      background: #f7f8f8;
       border-top: 1px solid var(--wa-border);
+      align-items: flex-end;
     }
 
     .composer textarea {
       flex: 1;
       resize: none;
       border: 1px solid #cbd5e1;
-      border-radius: 20px;
-      padding: 9px 13px;
+      border-radius: 22px;
+      padding: 10px 15px;
       font-size: 14px;
       font-family: inherit;
       max-height: 100px;
@@ -245,8 +276,14 @@
       font-family: inherit;
     }
 
-    .attach-btn { background: #fff; border: 1px solid #cbd5e1; font-size: 18px; }
-    .send-btn { background: var(--wa-teal); color: #fff; font-size: 13px; font-weight: 700; }
+    .attach-btn { background: #fff; border: 1px solid #d8e0e4; font-size: 23px; color:var(--wa-primary); }
+    .send-btn { background: var(--wa-teal); color: #fff; font-size: 13px; font-weight: 700; box-shadow:0 3px 8px rgba(18,140,126,.22); }
+    .circle-btn:disabled { opacity:.55; }
+    @media (max-width:380px) {
+      .messages { padding:9px; }
+      .msg-row { max-width:90%; }
+      .preview-thumb { width:62px; height:62px; flex-basis:62px; }
+    }
   </style>
 </head>
 <body>
@@ -278,8 +315,16 @@
     <div id="chatView" class="chat-view">
       <div id="messagesArea" class="messages"></div>
       <div id="pendingBar" class="pending-bar">
-        <span id="pendingFileLabel" class="ltr" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-        <button id="clearFileBtn" type="button" style="border:none; background:none; color:var(--danger); font-weight:700; cursor:pointer;">ہٹائیں</button>
+        <div class="preview-main">
+          <img id="selectedPreview" class="preview-thumb" alt="منتخب تصویر کا پیش منظر" />
+          <div id="previewFileIcon" class="preview-file-icon">📎</div>
+          <div class="preview-info">
+            <div class="preview-title">فائل منتخب ہو گئی</div>
+            <div id="pendingFileLabel" class="ltr" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px;"></div>
+            <div id="previewFileSize" class="preview-sub"></div>
+          </div>
+        </div>
+        <button id="clearFileBtn" class="remove-file" type="button">✕ ہٹائیں</button>
       </div>
       <form id="composerForm" class="composer">
         <input id="fileInput" type="file" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.apk,application/vnd.android.package-archive" />
@@ -319,6 +364,9 @@
         messagesArea: document.getElementById("messagesArea"),
         pendingBar: document.getElementById("pendingBar"),
         pendingFileLabel: document.getElementById("pendingFileLabel"),
+        selectedPreview: document.getElementById("selectedPreview"),
+        previewFileIcon: document.getElementById("previewFileIcon"),
+        previewFileSize: document.getElementById("previewFileSize"),
         clearFileBtn: document.getElementById("clearFileBtn"),
         fileInput: document.getElementById("fileInput"),
         attachBtn: document.getElementById("attachBtn"),
@@ -333,6 +381,7 @@
         threadId: null,
         messages: [],
         selectedFile: null,
+        previewUrl: null,
         channel: null,
         pollTimer: null,
         busy: false
@@ -547,10 +596,32 @@
         el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
       }
 
+      function formatFileSize(bytes) {
+        if (!Number.isFinite(bytes)) return "";
+        if (bytes < 1024) return bytes + " بائٹ";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function clearPreviewUrlOnly() {
+        if (state.previewUrl) {
+          URL.revokeObjectURL(state.previewUrl);
+          state.previewUrl = null;
+        }
+      }
+
       function clearFile() {
         state.selectedFile = null;
         el.fileInput.value = "";
         el.pendingFileLabel.textContent = "";
+        el.previewFileSize.textContent = "";
+        el.selectedPreview.removeAttribute("src");
+        el.selectedPreview.style.display = "none";
+        el.previewFileIcon.style.display = "flex";
+        if (state.previewUrl) {
+          URL.revokeObjectURL(state.previewUrl);
+          state.previewUrl = null;
+        }
         el.pendingBar.classList.remove("show");
       }
 
@@ -630,8 +701,21 @@
           showBanner("error", errMsg);
           return;
         }
+        clearPreviewUrlOnly();
         state.selectedFile = f;
         el.pendingFileLabel.textContent = f.name;
+        el.previewFileSize.textContent = formatFileSize(f.size);
+        const isImage = (f.type || "").startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name || "");
+        if (isImage) {
+          state.previewUrl = URL.createObjectURL(f);
+          el.selectedPreview.src = state.previewUrl;
+          el.selectedPreview.style.display = "block";
+          el.previewFileIcon.style.display = "none";
+        } else {
+          el.selectedPreview.style.display = "none";
+          el.previewFileIcon.style.display = "flex";
+          el.previewFileIcon.textContent = /\.pdf$/i.test(f.name) ? "📄" : "📎";
+        }
         el.pendingBar.classList.add("show");
         showBanner("", "");
       });

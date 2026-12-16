@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14233d"><title>رابطہ چیٹ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5fb;color:#1b2941;font-family:system-ui,"Noto Nastaliq Urdu",Arial,sans-serif}.shell{max-width:820px;margin:24px auto;padding:0 14px}.app{height:min(850px,calc(100dvh - 48px));min-height:540px;background:white;border:1px solid #e4eaf2;border-radius:20px;box-shadow:0 16px 45px #182b4914;display:flex;flex-direction:column;overflow:hidden}.head{background:linear-gradient(120deg,#14233d,#244b7d);color:white;padding:19px 21px;display:flex;align-items:center;gap:13px}.logo{width:45px;height:45px;border-radius:14px;background:#ffffff1b;display:grid;place-items:center;font-size:23px}.head h1{font-size:19px;margin:0}.head p{font-size:12px;margin:3px 0 0;color:#d1def1}.status{padding:9px 16px;background:#f3f6fb;color:#60718b;font-size:12px;border-bottom:1px solid #edf0f5}.status.error{background:#fff0f1;color:#b42332}.phone{padding:12px 15px;border-bottom:1px solid #edf0f5;display:flex;gap:8px}.field{font:inherit;border:1px solid #dbe3ef;border-radius:10px;padding:10px 12px;min-width:0;outline:none}.field:focus,textarea:focus{border-color:#8da8ee;box-shadow:0 0 0 3px #3867e818}.phone input{flex:1}.btn{font:inherit;border:0;border-radius:10px;padding:10px 15px;background:#3264d8;color:white;font-weight:650;cursor:pointer}.btn:disabled{opacity:.5;cursor:not-allowed}.messages{flex:1;overflow:auto;padding:17px;background:linear-gradient(#fbfcfe,#f7f9fd);display:flex;flex-direction:column;gap:11px}.empty{margin:auto;text-align:center;color:#8390a4;font-size:13px;line-height:2}.msgrow{max-width:86%;align-self:flex-start;display:flex;flex-direction:column}.msgrow.user{align-self:flex-end}.bubble{padding:10px 13px;border-radius:15px 15px 15px 4px;background:white;border:1px solid #e9edf4;box-shadow:0 3px 9px #172b4d08;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:14px}.user .bubble{background:#e9f0ff;border-color:#dce6ff;border-radius:15px 15px 4px 15px}.meta{font-size:10px;color:#8994a7;margin:4px 5px 0}.user .meta{text-align:left}.filelink{display:inline-flex;margin-top:7px;color:#2857c8;text-decoration:none;background:#f4f7ff;border:1px solid #e2eaff;padding:8px 10px;border-radius:9px;font-size:12px;overflow-wrap:anywhere}.composer{border-top:1px solid #e9edf4;padding:13px 15px;background:#fff}.composer textarea{width:100%;min-height:58px;max-height:140px;resize:vertical;border:1px solid #dbe3ef;border-radius:12px;padding:11px 12px;font:inherit;outline:none}.bottom{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:9px;flex-wrap:wrap}.filelabel{font-size:12px;background:#f0f3f9;color:#34415c;border-radius:10px;padding:9px 12px;font-weight:650;cursor:pointer}.filename{font-size:11px;color:#758198;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hint{font-size:10px;color:#8994a7;margin-top:8px;line-height:1.8}@media(max-width:600px){.shell{margin:0;padding:0}.app{height:100dvh;min-height:0;border:0;border-radius:0}.head{padding:15px}.messages{padding:13px 10px}.msgrow{max-width:92%}.composer{padding:10px}.phone{padding:10px}.bottom{align-items:stretch}.bottom>div{display:flex;align-items:center;gap:7px}.bottom .btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="shell"><main class="app">
+<header class="head"><div class="logo">✉</div><div><h1>رابطہ چیٹ</h1><p>اپنا پیغام بھیجیں، ہماری ٹیم آپ کو جواب دے گی۔</p></div></header>
+<div id="status" class="status">محفوظ کنکشن قائم کیا جا رہا ہے…</div>
+<div class="phone"><input id="phone" class="field" type="tel" inputmode="tel" maxlength="30" placeholder="فون نمبر (اختیاری)"><button id="savePhone" class="btn" disabled>محفوظ کریں</button></div>
+<div id="messages" class="messages" aria-live="polite"><div class="empty">چیٹ لوڈ ہو رہی ہے…</div></div>
+<div class="composer"><textarea id="message" placeholder="اپنا پیغام لکھیں…" disabled></textarea>
+ <div class="bottom"><div><label class="filelabel">＋ فائل منسلک کریں<input id="file" type="file" hidden disabled></label><span id="filename" class="filename"></span></div><button id="send" class="btn" disabled>پیغام بھیجیں　➤</button></div>
+ <div class="hint">تصاویر: زیادہ سے زیادہ 10 MB۔ دیگر فائلیں: 25 MB۔ APK: 50 MB۔ اپنی ذاتی یا حساس معلومات غیر ضروری طور پر نہ بھیجیں۔</div>
+</div>
+</main></div>
+<script>
+"use strict";
+const SUPABASE_URL="https://yuerxszhnagcsxnclval.supabase.co";
+const SUPABASE_KEY="sb_publishable_Sq-4ykp5XRQr2tbrUcFphA_QEL_xFm2";
+const BUCKET="user-chat-attachments";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let userId=null,threadId=null,channel=null,blocked=false,sending=false,ids=new Set();
+function status(message,error=false){$("status").textContent=message;$("status").className="status"+(error?" error":"")}
+const time=v=>new Date(v).toLocaleString("ur-PK",{dateStyle:"medium",timeStyle:"short"});
+function addMessage(m){
+ if(ids.has(m.id))return;ids.add(m.id);
+ const row=document.createElement("div");row.className="msgrow"+(m.sender==="user"?" user":"");
+ const bubble=document.createElement("div");bubble.className="bubble";
+ if(m.body)bubble.textContent=m.body;
+ if(m.file_path){
+  const a=document.createElement("a");a.className="filelink";a.textContent="📎 "+(m.file_name||"منسلک فائل");a.href="#";
+  db.storage.from(BUCKET).createSignedUrl(m.file_path,1800).then(({data,error})=>{if(!error&&data?.signedUrl){a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer"}else{a.textContent+=" — فائل دستیاب نہیں";a.removeAttribute("href")}});
+  bubble.append(document.createElement("br"),a);
+ }
+ if(!m.body&&!m.file_path)bubble.textContent="(خالی پیغام)";
+ const meta=document.createElement("div");meta.className="meta";meta.textContent=(m.sender==="user"?"آپ":"ایڈمن")+" • "+time(m.created_at);
+ row.append(bubble,meta);$("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
+}
+async function boot(){
+ try{
+  let {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
+  if(!session){const signed=await db.auth.signInAnonymously();if(signed.error)throw signed.error;session=signed.data.session}
+  userId=session.user.id;
+  const block=await db.from("chat_blocks").select("user_id").eq("user_id",userId).maybeSingle();
+  if(block.error)throw block.error;if(block.data){blocked=true;status("آپ کا رابطہ فی الحال محدود ہے۔ براہ کرم ایڈمن سے رابطہ کریں۔",true);$("messages").innerHTML='<div class="empty">اس وقت آپ نئی گفتگو یا پیغام نہیں بھیج سکتے۔</div>';return}
+  const found=await db.from("chat_threads").select("id,phone").eq("user_id",userId).limit(1);
+  if(found.error)throw found.error;
+  let thread=found.data?.[0];
+  if(!thread){const made=await db.from("chat_threads").insert({user_id:userId}).select("id,phone").single();if(made.error)throw made.error;thread=made.data}
+  threadId=thread.id;$("phone").value=thread.phone||"";
+  const loaded=await db.from("chat_messages").select("id,thread_id,sender,body,file_path,file_name,created_at").eq("thread_id",threadId).order("created_at",{ascending:true}).limit(500);
+  if(loaded.error)throw loaded.error;$("messages").replaceChildren();loaded.data.forEach(addMessage);
+  channel=db.channel("user-chat-"+threadId).on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages",filter:"thread_id=eq."+threadId},p=>addMessage(p.new)).subscribe();
+  $("message").disabled=false;$("send").disabled=false;$("file").disabled=false;$("savePhone").disabled=false;
+  status("محفوظ کنکشن قائم ہے۔ آپ پیغام بھیج سکتے ہیں۔");
+ }catch(e){status("چیٹ شروع نہیں ہو سکی: "+(e.message||"براہ کرم دوبارہ کوشش کریں۔"),true);console.error(e)}
+}
+async function send(){
+ if(!threadId||blocked||sending)return;
+ const body=$("message").value.trim(),file=$("file").files[0];if(!body&&!file)return;
+ sending=true;$("send").disabled=true;let path=null;
+ try{
+  if(file){
+   const isImage=file.type.startsWith("image/"),isApk=file.name.toLowerCase().endsWith(".apk");
+   const max=isImage?10*1048576:isApk?50*1048576:25*1048576;
+   if(file.size===0||file.size>max)throw Error(file.size===0?"خالی فائل اپلوڈ نہیں ہو سکتی۔":isImage?"تصویر کی حد 10 MB ہے۔":isApk?"APK کی حد 50 MB ہے۔":"اس فائل کی حد 25 MB ہے۔");
+   const name=file.name.replace(/[\\/]/g,"_").slice(0,120);
+   path=userId+"/"+threadId+"/"+crypto.randomUUID()+"_"+name;
+   status("فائل اپلوڈ ہو رہی ہے…");
+   const up=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});if(up.error)throw up.error;
+  }
+  const {error}=await db.from("chat_messages").insert({thread_id:threadId,sender:"user",body:body||null,file_path:path,file_name:file?file.name:null,mime_type:file?(file.type||"application/octet-stream"):null,file_size:file?file.size:null});
+  if(error){if(path)await db.storage.from(BUCKET).remove([path]);throw error}
+  $("message").value="";$("file").value="";$("filename").textContent="";status("آپ کا پیغام بھیج دیا گیا۔");
+ }catch(e){status("پیغام نہیں بھیجا جا سکا: "+(e.message||"خرابی"),true)}
+ finally{sending=false;$("send").disabled=blocked}
+}
+$("send").addEventListener("click",send);
+$("message").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+$("savePhone").addEventListener("click",async()=>{
+ if(!threadId)return;$("savePhone").disabled=true;
+ const {error}=await db.from("chat_threads").update({phone:$("phone").value.trim()||null}).eq("id",threadId);
+ $("savePhone").disabled=false;status(error?"فون نمبر محفوظ نہیں ہوا: "+error.message:"فون نمبر محفوظ ہوگیا۔",!!error);
+});
+$("file").addEventListener("change",()=>{$("filename").textContent=$("file").files[0]?.name||""});
+boot();
+</script>
+</body></html>

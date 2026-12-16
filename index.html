@@ -1,108 +1,736 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075e54">
-<title>Admin سے رابطہ</title>
-<style>
-:root{font-family:system-ui,-apple-system,"Noto Nastaliq Urdu",sans-serif;color:#17212b;background:#e9edef}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:0}
-.app{width:100%;max-width:520px;height:100dvh;background:#efeae2;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 35px #0002}
-header{background:#075e54;color:white;padding:15px 17px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 5px #0002}
-.avatar{width:42px;height:42px;border-radius:50%;background:#d9fdd3;color:#075e54;display:grid;place-items:center;font-weight:800;font-size:20px}
-.headtext{flex:1}.headtext strong{display:block;font-size:17px}.headtext small{opacity:.85}
-main{flex:1;overflow:auto;padding:18px 13px;background-color:#efeae2;background-image:radial-gradient(#d6d0c7 0.7px,transparent .7px);background-size:18px 18px}
-.welcome{max-width:88%;margin:0 auto 18px;padding:12px 15px;background:#fff;border-radius:12px;text-align:center;font-size:14px;box-shadow:0 1px 2px #0001}
-.msg{max-width:82%;padding:9px 12px;margin:8px 0;border-radius:10px;background:#fff;box-shadow:0 1px 1px #0001;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.mine{margin-right:auto;background:#d9fdd3;border-top-left-radius:3px}.msg.admin{margin-left:auto;border-top-right-radius:3px}
-.msg time{display:block;text-align:left;font-size:10px;color:#667781;margin-top:4px}
-footer{background:#f0f2f5;padding:10px;display:flex;gap:8px;align-items:center}
-footer input{flex:1;min-width:0;border:0;border-radius:24px;padding:13px 15px;font:inherit;outline:none;background:white}
-button{border:0;border-radius:24px;padding:12px 17px;background:#075e54;color:white;font:inherit;font-weight:700;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-.panel{margin:auto;width:min(90%,390px);background:white;padding:25px 21px;border-radius:18px;box-shadow:0 12px 35px #0002}
-.panel h1{font-size:23px;margin:0 0 8px}.panel p{color:#64748b;line-height:1.8;margin:0 0 18px}
-.panel input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;direction:ltr;text-align:left;margin-bottom:12px}
-.panel button{width:100%;border-radius:10px;padding:13px}
-.note{font-size:12px!important;margin-top:12px!important}
-.status{padding:8px 12px;background:#fff3cd;color:#725500;text-align:center;font-size:12px}
-.hidden{display:none!important}
-@media(min-width:600px){body{padding:18px}.app{height:min(850px,calc(100dvh - 36px));border-radius:15px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#075e54" />
+  <title>Live Chat Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --wa-primary: #075e54;
+      --wa-teal: #128c7e;
+      --wa-light-green: #d9fdd3;
+      --wa-bg: #efeae2;
+      --wa-surface: #ffffff;
+      --wa-muted: #f0f2f5;
+      --wa-text: #111b21;
+      --wa-subtext: #667781;
+      --wa-border: #e9edef;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--wa-bg);
+      color: var(--wa-text);
+      font-family: "Noto Nastaliq Urdu", "Inter", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--wa-surface);
+      overflow: hidden;
+    }
+
+    .header {
+      background: var(--wa-primary);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .header-sub {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .banner {
+      display: none;
+      padding: 8px 12px;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .banner.show { display: block; }
+    .banner.error { background: var(--danger-bg); color: var(--danger); border-bottom: 1px solid #fecaca; }
+    .banner.warn { background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid #fde68a; }
+
+    .start-box {
+      padding: 20px 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .card {
+      border: 1px solid var(--wa-border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fff;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+
+    .input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--wa-teal);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .chat-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .chat-view.active { display: flex; }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      background: var(--wa-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+    }
+
+    .msg-row.user { align-self: flex-end; }
+    .msg-row.admin { align-self: flex-start; }
+
+    .bubble {
+      padding: 8px 12px;
+      border-radius: 12px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
+      word-break: break-word;
+    }
+
+    .msg-row.user .bubble { background: var(--wa-light-green); }
+    .msg-row.admin .bubble { background: var(--wa-surface); }
+
+    .msg-body { white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+    .msg-meta { font-size: 11px; color: var(--wa-subtext); margin-top: 3px; text-align: left; }
+    .msg-status.failed { color: var(--danger); font-weight: 700; margin-right: 6px; }
+
+    .attach-box {
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.04);
+      font-size: 12px;
+    }
+
+    .attach-box img {
+      max-width: 100%;
+      max-height: 210px;
+      border-radius: 6px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .attach-link {
+      color: var(--wa-primary);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .pending-bar {
+      display: none;
+      padding: 6px 12px;
+      background: #f1f5f9;
+      border-top: 1px solid var(--wa-border);
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pending-bar.show { display: flex; }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 8px 10px calc(8px + var(--safe-bottom)) 10px;
+      background: var(--wa-muted);
+      border-top: 1px solid var(--wa-border);
+    }
+
+    .composer textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 9px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      max-height: 100px;
+      min-height: 42px;
+      background: #fff;
+    }
+
+    .circle-btn {
+      border: none;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+    }
+
+    .attach-btn { background: #fff; border: 1px solid #cbd5e1; font-size: 18px; }
+    .send-btn { background: var(--wa-teal); color: #fff; font-size: 13px; font-weight: 700; }
+  </style>
 </head>
 <body>
-<div class="app">
-<header><div class="avatar">A</div><div class="headtext"><strong>Admin</strong><small id="onlineText">رابطہ قائم کیا جا رہا ہے…</small></div></header>
-<div id="status" class="status">ابتدائی سیٹ اپ باقی ہے۔</div>
-<section id="login" class="panel">
-<h1>ایڈمن سے رابطہ کریں</h1>
-<p>اپنا موبائل نمبر درج کریں۔ OTP کی ضرورت نہیں۔ اسی براؤزر میں دوبارہ آنے پر آپ کی گفتگو محفوظ رہے گی۔</p>
-<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+92 300 1234567" maxlength="20">
-<button id="startBtn">چیٹ شروع کریں</button>
-<p class="note">نوٹ: نمبر کی تصدیق نہیں ہوتی؛ یہ صرف چیٹ کی شناخت کے لیے درج کیا جاتا ہے۔</p>
-</section>
-<main id="messages" class="hidden"><div class="welcome">السلام علیکم! اپنا پیغام یہاں بھیجیں۔ ایڈمن جواب دے گا تو اسی جگہ نظر آئے گا۔</div></main>
-<footer id="composer" class="hidden"><input id="message" type="text" placeholder="پیغام لکھیں…" maxlength="4000"><button id="sendBtn">بھیجیں</button></footer>
-</div>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { getDatabase, ref, get, set, push, onChildAdded, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+  <div class="chat-container">
+    <div class="header">
+      <div>
+        <h1 class="header-title">لائیو چیٹ سپورٹ</h1>
+        <div id="statusText" class="header-sub">تیار</div>
+      </div>
+    </div>
+    <div id="banner" class="banner"></div>
 
-// Firebase Console > Project settings > Your apps سے اپنی ویب ایپ کی config یہاں لگائیں۔
-const firebaseConfig = {
-  apiKey: "AIzaSyDcbekuMmpM5thGVm5VVf64univ8YHscec",
-  authDomain: "user-live-chat-web.firebaseapp.com",
-  databaseURL: "https://user-live-chat-web-default-rtdb.firebaseio.com",
-  projectId: "user-live-chat-web",
-  messagingSenderId: "122086002857",
-  appId: "1:122086002857:web:f4a0459c8be0bd3d58d9b8"
-};
+    <div id="startBox" class="start-box">
+      <div class="card">
+        <h2 style="margin:0 0 8px 0; font-size:17px;">چیٹ شروع کریں</h2>
+        <p style="margin:0 0 14px 0; font-size:13px; color:var(--wa-subtext);">
+          اپنا فون نمبر درج کریں تاکہ ہم آپ کی گفتگو محفوظ رکھ سکیں۔
+        </p>
+        <form id="startForm">
+          <div class="field">
+            <label for="phoneInput">فون نمبر</label>
+            <input id="phoneInput" class="input ltr" type="tel" required placeholder="+923001234567" />
+          </div>
+          <button id="startBtn" type="submit" class="btn-primary">چیٹ شروع کریں</button>
+        </form>
+      </div>
+    </div>
 
-const $ = id => document.getElementById(id);
-const statusBox = $("status");
-let auth, db, currentUser, activeChat = false;
-const configReady = !Object.values(firebaseConfig).some(v => String(v).includes("PASTE_"));
+    <div id="chatView" class="chat-view">
+      <div id="messagesArea" class="messages"></div>
+      <div id="pendingBar" class="pending-bar">
+        <span id="pendingFileLabel" class="ltr" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        <button id="clearFileBtn" type="button" style="border:none; background:none; color:var(--danger); font-weight:700; cursor:pointer;">ہٹائیں</button>
+      </div>
+      <form id="composerForm" class="composer">
+        <input id="fileInput" type="file" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.apk,application/vnd.android.package-archive" />
+        <button id="attachBtn" type="button" class="circle-btn attach-btn" title="فائل منسلک کریں">+</button>
+        <textarea id="msgInput" rows="1" placeholder="اپنا پیغام لکھیں..."></textarea>
+        <button id="sendBtn" type="submit" class="circle-btn send-btn">بھیجیں</button>
+      </form>
+    </div>
+  </div>
 
-function status(text, bad=false){statusBox.textContent=text;statusBox.style.background=bad?"#fee2e2":"#fff3cd";statusBox.style.color=bad?"#991b1b":"#725500"}
-function showChat(){ $("login").classList.add("hidden");$("messages").classList.remove("hidden");$("composer").classList.remove("hidden");$("onlineText").textContent="چیٹ دستیاب ہے";statusBox.classList.add("hidden");activeChat=true; }
-function timeLabel(ts){try{return new Date(ts||Date.now()).toLocaleTimeString("ur-PK",{hour:"2-digit",minute:"2-digit"})}catch{return ""}}
-function addMessage(data){const el=document.createElement("div");el.className="msg "+(data.sender==="user"?"mine":"admin");el.append(document.createTextNode(data.text||""));const t=document.createElement("time");t.textContent=timeLabel(data.createdAt);el.append(t);$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight}
+  <script>
+    (function () {
+      "use strict";
 
-if(!configReady){status("Firebase کی config ابھی شامل نہیں کی گئی۔ ویب سائٹ کا ڈیزائن تیار ہے، کنکشن اگلے مرحلے میں مکمل ہوگا۔",true)}
-else{
- try{
-  const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
-  await signInAnonymously(auth);
-  currentUser=auth.currentUser;
-  onAuthStateChanged(auth,user=>{currentUser=user;if(user)$("onlineText").textContent="آن لائن";});
- }catch(e){status("Firebase کنکشن میں مسئلہ: "+e.message,true)}
-}
-$("startBtn").addEventListener("click",async()=>{
- const phone=$("phone").value.trim();
- if(!/^\+?[0-9 ()-]{7,20}$/.test(phone)){status("براہِ کرم درست موبائل نمبر درج کریں۔",true);return}
- if(!configReady||!currentUser){status("Firebase کنکشن ابھی مکمل نہیں۔",true);return}
- $("startBtn").disabled=true;
- try{
-  const chatRef=ref(db,"chats/"+currentUser.uid);
-  const snap=await get(chatRef);
-  if(!snap.exists()) await set(ref(db,"chats/"+currentUser.uid+"/profile"),{phone,createdAt:Date.now(),lastMessage:""});
-  else await set(ref(db,"chats/"+currentUser.uid+"/profile/phone"),phone);
-  showChat();
-  onChildAdded(ref(db,"chats/"+currentUser.uid+"/messages"),s=>addMessage(s.val()));
- }catch(e){status("چیٹ کھولنے میں مسئلہ: "+e.message,true)}
- finally{$("startBtn").disabled=false}
-});
-async function send(){
- const text=$("message").value.trim();if(!text||!currentUser||!activeChat)return;
- $("sendBtn").disabled=true;
- try{await push(ref(db,"chats/"+currentUser.uid+"/messages"),{text,sender:"user",createdAt:Date.now()});await set(ref(db,"chats/"+currentUser.uid+"/profile/lastMessage"),text);$("message").value=""}
- catch(e){status("پیغام نہیں بھیجا جا سکا: "+e.message,true)}
- finally{$("sendBtn").disabled=false}
-}
-$("sendBtn").addEventListener("click",send);
-$("message").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-</script>
+      const SUPABASE_URL = "https://yuerxszhnagcsxnclval.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Sq-4ykp5XRQr2tbrUcFphA_QEL_xFm2";
+      const BUCKET_NAME = "user-chat-attachments";
+
+      const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+      const MAX_DOC_BYTES   = 25 * 1024 * 1024;
+      const MAX_APK_BYTES   = 50 * 1024 * 1024;
+
+      const STORAGE_USER_KEY = "ulc_user_id_v1";
+      const STORAGE_PHONE_KEY = "ulc_user_phone_v1";
+
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true }
+      });
+
+      const el = {
+        banner: document.getElementById("banner"),
+        statusText: document.getElementById("statusText"),
+        startBox: document.getElementById("startBox"),
+        startForm: document.getElementById("startForm"),
+        phoneInput: document.getElementById("phoneInput"),
+        startBtn: document.getElementById("startBtn"),
+        chatView: document.getElementById("chatView"),
+        messagesArea: document.getElementById("messagesArea"),
+        pendingBar: document.getElementById("pendingBar"),
+        pendingFileLabel: document.getElementById("pendingFileLabel"),
+        clearFileBtn: document.getElementById("clearFileBtn"),
+        fileInput: document.getElementById("fileInput"),
+        attachBtn: document.getElementById("attachBtn"),
+        composerForm: document.getElementById("composerForm"),
+        msgInput: document.getElementById("msgInput"),
+        sendBtn: document.getElementById("sendBtn")
+      };
+
+      const state = {
+        userId: null,
+        phone: null,
+        threadId: null,
+        messages: [],
+        selectedFile: null,
+        channel: null,
+        pollTimer: null,
+        busy: false
+      };
+
+      function showBanner(type, msg) {
+        if (!msg) {
+          el.banner.textContent = "";
+          el.banner.className = "banner";
+          return;
+        }
+        el.banner.textContent = msg;
+        el.banner.className = "banner show " + type;
+      }
+
+      function formatTime(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleTimeString("ur-PK", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function getOrCreateUserId() {
+        let uid = localStorage.getItem(STORAGE_USER_KEY);
+        if (!uid) {
+          if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            uid = window.crypto.randomUUID();
+          } else {
+            uid = "usr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 12);
+          }
+          localStorage.setItem(STORAGE_USER_KEY, uid);
+        }
+        return uid;
+      }
+
+      function validateFile(file) {
+        const name = (file.name || "").toLowerCase();
+        const type = (file.type || "").toLowerCase();
+        if (name.endsWith(".apk") || type === "application/vnd.android.package-archive") {
+          if (file.size > MAX_APK_BYTES) return "APK فائل 50 MB سے بڑی نہیں ہو سکتی۔";
+          return null;
+        }
+        if (type.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp)$/i.test(name)) {
+          if (file.size > MAX_IMAGE_BYTES) return "تصویر 10 MB سے بڑی نہیں ہو سکتی۔";
+          return null;
+        }
+        if (file.size > MAX_DOC_BYTES) return "فائل 25 MB سے بڑی نہیں ہو سکتی۔";
+        return null;
+      }
+
+      async function checkIsBlocked() {
+        if (!state.userId) return false;
+        const { data, error } = await sb
+          .from("chat_blocks")
+          .select("user_id")
+          .eq("user_id", state.userId)
+          .maybeSingle();
+        if (error) return false;
+        return Boolean(data && data.user_id);
+      }
+
+      async function ensureThread(phone) {
+        const cleanPhone = phone.trim();
+        const uid = getOrCreateUserId();
+        state.userId = uid;
+        state.phone = cleanPhone;
+        localStorage.setItem(STORAGE_PHONE_KEY, cleanPhone);
+
+        const { data: existing, error: findErr } = await sb
+          .from("chat_threads")
+          .select("id, user_id, phone")
+          .eq("user_id", uid)
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        if (findErr) throw new Error(findErr.message);
+
+        if (Array.isArray(existing) && existing.length > 0) {
+          state.threadId = existing[0].id;
+          if (existing[0].phone !== cleanPhone) {
+            await sb.from("chat_threads").update({ phone: cleanPhone }).eq("id", state.threadId);
+          }
+          return state.threadId;
+        }
+
+        const nowIso = new Date().toISOString();
+        const { data: created, error: insErr } = await sb
+          .from("chat_threads")
+          .insert({
+            user_id: uid,
+            phone: cleanPhone,
+            created_at: nowIso,
+            last_activity_at: nowIso
+          })
+          .select()
+          .single();
+
+        if (insErr) throw new Error(insErr.message);
+        state.threadId = created.id;
+        return state.threadId;
+      }
+
+      async function getSignedUrl(filePath) {
+        if (!filePath) return null;
+        const { data, error } = await sb.storage.from(BUCKET_NAME).createSignedUrl(filePath, 3600);
+        if (error || !data || !data.signedUrl) return null;
+        return data.signedUrl;
+      }
+
+      async function loadMessages(silent = false) {
+        if (!state.threadId) return;
+        const { data, error } = await sb
+          .from("chat_messages")
+          .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
+          .eq("thread_id", state.threadId)
+          .order("created_at", { ascending: true });
+
+        if (error) {
+          if (!silent) showBanner("error", "پیغامات لوڈ نہیں ہو سکے: " + error.message);
+          return;
+        }
+
+        const rows = Array.isArray(data) ? data : [];
+        const dbIds = new Set(rows.map((r) => String(r.id)));
+        const pending = state.messages.filter((m) => m._localOnly && !dbIds.has(String(m.id)));
+        state.messages = [...rows, ...pending];
+        await renderMessages();
+      }
+
+      async function renderMessages() {
+        const urlMap = new Map();
+        for (const m of state.messages) {
+          if (m.file_path && !m._localOnly) {
+            const u = await getSignedUrl(m.file_path);
+            if (u) urlMap.set(m.file_path, u);
+          }
+        }
+
+        const frag = document.createDocumentFragment();
+        for (const m of state.messages) {
+          const side = m.sender === "admin" ? "admin" : "user";
+          const row = document.createElement("div");
+          row.className = "msg-row " + side;
+
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+
+          if (m.body) {
+            const b = document.createElement("div");
+            b.className = "msg-body";
+            b.textContent = m.body;
+            bubble.appendChild(b);
+          }
+
+          if (m.file_name || m.file_path) {
+            const box = document.createElement("div");
+            box.className = "attach-box";
+            const url = m.file_path ? urlMap.get(m.file_path) : null;
+            const isImg = (m.mime_type && m.mime_type.startsWith("image/")) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
+
+            if (isImg && url) {
+              const img = document.createElement("img");
+              img.src = url;
+              img.alt = m.file_name || "تصویر";
+              box.appendChild(img);
+            }
+
+            const fn = document.createElement("div");
+            fn.className = "ltr";
+            fn.textContent = m.file_name || "فائل";
+            box.appendChild(fn);
+
+            if (url) {
+              const a = document.createElement("a");
+              a.className = "attach-link";
+              a.href = url;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.textContent = "فائل کھولیں";
+              box.appendChild(a);
+            }
+            bubble.appendChild(box);
+          }
+
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+          meta.textContent = formatTime(m.created_at);
+
+          if (side === "user") {
+            const st = document.createElement("span");
+            st.className = "msg-status";
+            if (m._status === "sending") {
+              st.textContent = " • بھیجا جا رہا ہے";
+            } else if (m._status === "failed") {
+              st.textContent = " • ناکام";
+              st.classList.add("failed");
+            } else {
+              st.textContent = " • بھیج دیا گیا";
+            }
+            meta.appendChild(st);
+          }
+
+          bubble.appendChild(meta);
+          row.appendChild(bubble);
+          frag.appendChild(row);
+        }
+
+        el.messagesArea.innerHTML = "";
+        el.messagesArea.appendChild(frag);
+        el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+      }
+
+      function clearFile() {
+        state.selectedFile = null;
+        el.fileInput.value = "";
+        el.pendingFileLabel.textContent = "";
+        el.pendingBar.classList.remove("show");
+      }
+
+      function startRealtimeAndPolling() {
+        if (state.channel) {
+          try { sb.removeChannel(state.channel); } catch (_) {}
+          state.channel = null;
+        }
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+
+        state.channel = sb
+          .channel("user-chat-" + state.threadId)
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "chat_messages", filter: "thread_id=eq." + state.threadId },
+            async (payload) => {
+              const msg = payload && payload.new ? payload.new : null;
+              if (!msg) return;
+              const exists = state.messages.some((m) => String(m.id) === String(msg.id));
+              if (!exists) {
+                state.messages = state.messages.filter((m) => !(m._localOnly && m.sender === "user" && m.body === msg.body));
+                state.messages.push(msg);
+                await renderMessages();
+              }
+            }
+          )
+          .subscribe();
+
+        state.pollTimer = setInterval(async () => {
+          if (!state.threadId || document.hidden) return;
+          await loadMessages(true);
+        }, 5000);
+      }
+
+      async function enterChat() {
+        const blocked = await checkIsBlocked();
+        if (blocked) {
+          showBanner("error", "اس وقت آپ کی چیٹ بلاک ہے، آپ نیا پیغام نہیں بھیج سکتے۔");
+        } else {
+          showBanner("", "");
+        }
+
+        el.startBox.style.display = "none";
+        el.chatView.classList.add("active");
+        el.statusText.textContent = state.phone || "آن لائن";
+        await loadMessages(false);
+        startRealtimeAndPolling();
+      }
+
+      el.startForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const phone = (el.phoneInput.value || "").trim();
+        if (!phone) return;
+        el.startBtn.disabled = true;
+        try {
+          await ensureThread(phone);
+          await enterChat();
+        } catch (err) {
+          showBanner("error", "چیٹ شروع نہیں ہو سکی: " + (err && err.message ? err.message : "خرابی"));
+        } finally {
+          el.startBtn.disabled = false;
+        }
+      });
+
+      el.attachBtn.addEventListener("click", () => el.fileInput.click());
+      el.clearFileBtn.addEventListener("click", clearFile);
+
+      el.fileInput.addEventListener("change", () => {
+        const f = el.fileInput.files && el.fileInput.files[0] ? el.fileInput.files[0] : null;
+        if (!f) return;
+        const errMsg = validateFile(f);
+        if (errMsg) {
+          clearFile();
+          showBanner("error", errMsg);
+          return;
+        }
+        state.selectedFile = f;
+        el.pendingFileLabel.textContent = f.name;
+        el.pendingBar.classList.add("show");
+        showBanner("", "");
+      });
+
+      el.composerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.busy || !state.threadId) return;
+
+        const text = (el.msgInput.value || "").trim();
+        const file = state.selectedFile;
+        if (!text && !file) return;
+
+        const blocked = await checkIsBlocked();
+        if (blocked) {
+          showBanner("error", "آپ بلاک ہیں، نیا پیغام نہیں بھیجا جا سکتا۔");
+          return;
+        }
+
+        state.busy = true;
+        el.sendBtn.disabled = true;
+        const tempId = "u_local_" + Date.now();
+        const opt = {
+          id: tempId,
+          thread_id: state.threadId,
+          sender: "user",
+          body: text || null,
+          file_path: null,
+          file_name: file ? file.name : null,
+          mime_type: file ? (file.type || null) : null,
+          file_size: file ? file.size : null,
+          created_at: new Date().toISOString(),
+          _localOnly: true,
+          _status: "sending"
+        };
+        state.messages.push(opt);
+        await renderMessages();
+
+        try {
+          let filePath = null;
+          if (file) {
+            const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+            const randName = Date.now() + "_" + Math.random().toString(36).slice(2, 10) + "." + ext;
+            filePath = `${state.userId}/${state.threadId}/${randName}`;
+            const { error: upErr } = await sb.storage.from(BUCKET_NAME).upload(filePath, file, { upsert: false });
+            if (upErr) throw new Error("فائل اپ لوڈ نہیں ہو سکی: " + upErr.message);
+          }
+
+          const { data, error } = await sb
+            .from("chat_messages")
+            .insert({
+              thread_id: state.threadId,
+              sender: "user",
+              body: text || null,
+              file_path: filePath,
+              file_name: file ? file.name : null,
+              mime_type: file ? (file.type || null) : null,
+              file_size: file ? file.size : null
+            })
+            .select()
+            .single();
+
+          if (error) throw new Error("پیغام محفوظ نہیں ہو سکا: " + error.message);
+
+          await sb
+            .from("chat_threads")
+            .update({ last_activity_at: new Date().toISOString() })
+            .eq("id", state.threadId);
+
+          state.messages = state.messages.filter((m) => m.id !== tempId);
+          if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
+            state.messages.push(data);
+          }
+
+          el.msgInput.value = "";
+          el.msgInput.style.height = "auto";
+          clearFile();
+          showBanner("", "");
+          await renderMessages();
+        } catch (err) {
+          const item = state.messages.find((m) => m.id === tempId);
+          if (item) item._status = "failed";
+          await renderMessages();
+          showBanner("error", err && err.message ? err.message : "پیغام بھیجنے میں خرابی پیش آئی۔");
+        } finally {
+          state.busy = false;
+          el.sendBtn.disabled = false;
+        }
+      });
+
+      el.msgInput.addEventListener("input", () => {
+        el.msgInput.style.height = "auto";
+        el.msgInput.style.height = Math.min(el.msgInput.scrollHeight, 100) + "px";
+      });
+
+      const savedPhone = localStorage.getItem(STORAGE_PHONE_KEY);
+      if (savedPhone) {
+        el.phoneInput.value = savedPhone;
+        ensureThread(savedPhone).then(enterChat).catch(() => {});
+      }
+    })();
+  </script>
 </body>
 </html>

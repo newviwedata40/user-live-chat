@@ -4,7 +4,7 @@ A simple Urdu, mobile-first customer chat page. Hosting target: GitHub Pages.
 
 ## Current state
 - Initial chat UI is in `index.html`.
-- Firebase configuration is intentionally left as placeholders.
+- Firebase web configuration and the Realtime Database URL have been added to `index.html`.
 - Starter Realtime Database rules are in `database.rules.json`.
 - Visitors authenticate anonymously. Their chat is tied to their Firebase Auth UID and browser session.
 - A phone number is only a display/contact label, not proof of ownership. Without OTP, it cannot securely identify a person.
@@ -14,9 +14,9 @@ A simple Urdu, mobile-first customer chat page. Hosting target: GitHub Pages.
 1. Create or select a Firebase project for this chat.
 2. Add a Web App and copy its Firebase web config into `index.html`.
 3. Authentication → Sign-in method → enable **Anonymous**.
-4. Enable **Email/Password** for the admin account and use a verified admin email.
+4. Enable **Email/Password** for the admin account and create the admin Email/Password account `fahadwaran63410@gmail.com`.
 5. Create a Realtime Database.
-6. In Realtime Database → Rules, paste `database.rules.json` after replacing `ADMIN_EMAIL_HERE` with the exact verified admin email. Publish the rules.
+6. In Realtime Database → Rules, paste `database.rules.json` using the rules file in this repository. The admin email is already set to `fahadwaran63410@gmail.com`. Review and publish the rules.
 7. Do not enable billing or upgrade plans unless you explicitly choose to. Check current console requirements before using Storage. Image sharing is not included until a storage provider and secure upload rules are selected.
 
 ## Deploy with GitHub Pages

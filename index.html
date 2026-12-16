@@ -54,8 +54,9 @@ import { getDatabase, ref, get, set, push, onChildAdded, serverTimestamp } from 
 const firebaseConfig = {
   apiKey: "AIzaSyDcbekuMmpM5thGVm5VVf64univ8YHscec",
   authDomain: "user-live-chat-web.firebaseapp.com",
-  databaseURL: "https://PASTE_PROJECT-default-rtdb.firebaseio.com",
+  databaseURL: "https://user-live-chat-web-default-rtdb.firebaseio.com",
   projectId: "user-live-chat-web",
+  messagingSenderId: "122086002857",
   appId: "1:122086002857:web:f4a0459c8be0bd3d58d9b8"
 };
 
@@ -74,6 +75,7 @@ else{
  try{
   const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
   await signInAnonymously(auth);
+  currentUser=auth.currentUser;
   onAuthStateChanged(auth,user=>{currentUser=user;if(user)$("onlineText").textContent="آن لائن";});
  }catch(e){status("Firebase کنکشن میں مسئلہ: "+e.message,true)}
 }

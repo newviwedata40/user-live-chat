@@ -302,7 +302,6 @@
       const MAX_DOC_BYTES   = 25 * 1024 * 1024;
       const MAX_APK_BYTES   = 50 * 1024 * 1024;
 
-      const STORAGE_USER_KEY = "ulc_user_id_v1";
       const STORAGE_PHONE_KEY = "ulc_user_phone_v1";
 
       const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -356,17 +355,20 @@
         return d.toLocaleTimeString("ur-PK", { hour: "2-digit", minute: "2-digit" });
       }
 
-      function getOrCreateUserId() {
-        let uid = localStorage.getItem(STORAGE_USER_KEY);
-        if (!uid) {
-          if (window.crypto && typeof window.crypto.randomUUID === "function") {
-            uid = window.crypto.randomUUID();
-          } else {
-            uid = "usr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 12);
-          }
-          localStorage.setItem(STORAGE_USER_KEY, uid);
+      async function getOrCreateUserId() {
+        // RLS کے لیے user_id لازماً Supabase Auth کی اصل UID ہونی چاہیے۔
+        const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+        if (sessionError) throw new Error("لاگ اِن سیشن نہیں مل سکا: " + sessionError.message);
+
+        let user = sessionData && sessionData.session ? sessionData.session.user : null;
+        if (!user) {
+          const { data, error } = await sb.auth.signInAnonymously();
+          if (error) throw new Error("عارضی صارف اکاؤنٹ نہیں بن سکا: " + error.message);
+          user = data && data.user ? data.user : (data && data.session ? data.session.user : null);
         }
-        return uid;
+        if (!user || !user.id) throw new Error("Supabase صارف شناخت حاصل نہیں ہو سکی۔");
+        state.userId = user.id;
+        return user.id;
       }
 
       function validateFile(file) {
@@ -397,8 +399,7 @@
 
       async function ensureThread(phone) {
         const cleanPhone = phone.trim();
-        const uid = getOrCreateUserId();
-        state.userId = uid;
+        const uid = await getOrCreateUserId();
         state.phone = cleanPhone;
         localStorage.setItem(STORAGE_PHONE_KEY, cleanPhone);
 
@@ -728,7 +729,9 @@
       const savedPhone = localStorage.getItem(STORAGE_PHONE_KEY);
       if (savedPhone) {
         el.phoneInput.value = savedPhone;
-        ensureThread(savedPhone).then(enterChat).catch(() => {});
+        ensureThread(savedPhone).then(enterChat).catch((err) => {
+          showBanner("error", "پہلے سے موجود چیٹ نہیں کھل سکی: " + (err && err.message ? err.message : "خرابی"));
+        });
       }
     })();
   </script>

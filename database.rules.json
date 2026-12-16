@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "chats": {
+      ".read": "auth != null && auth.token.email === 'ADMIN_EMAIL_HERE' && auth.token.email_verified === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.email === 'ADMIN_EMAIL_HERE' && auth.token.email_verified === true))",
+        "profile": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['phone','createdAt'])",
+          "phone": {
+            ".validate": "newData.isString() && newData.val().length >= 7 && newData.val().length <= 20"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "lastMessage": {
+            ".validate": "newData.isString() && newData.val().length <= 4000"
+          }
+        },
+        "messages": {
+          "$messageId": {
+            ".write": "auth != null && ((auth.uid === $uid && newData.child('sender').val() === 'user') || (auth.token.email === 'ADMIN_EMAIL_HERE' && auth.token.email_verified === true && newData.child('sender').val() === 'admin'))",
+            ".validate": "newData.hasChildren(['sender','createdAt']) && (newData.child('sender').val() === 'user' || newData.child('sender').val() === 'admin') && newData.child('createdAt').isNumber() && ((!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 4000)))"
+          }
+        }
+      }
+    }
+  }
+}

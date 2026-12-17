@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <style>
     :root {
       --wa-primary: #075e54;
@@ -78,10 +80,10 @@
       margin: 0;
     }
 
-    .header-sub {
-      font-size: 12px;
-      opacity: 0.9;
-    }
+    .header-sub { font-size: 12px; opacity: 0.9; }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    .notify-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 11px; font:600 12px inherit; cursor:pointer; white-space:nowrap; }
+    .notify-btn:disabled { opacity:.75; cursor:default; }
 
     .banner {
       display: none;
@@ -293,6 +295,7 @@
         <h1 class="header-title">لائیو چیٹ سپورٹ</h1>
         <div id="statusText" class="header-sub">تیار</div>
       </div>
+      <div class="header-actions"><button id="enableNotificationsBtn" class="notify-btn" type="button">🔔 نوٹیفکیشن آن</button></div>
     </div>
     <div id="banner" class="banner"></div>
 
@@ -342,6 +345,9 @@
       const SUPABASE_URL = "https://yuerxszhnagcsxnclval.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Sq-4ykp5XRQr2tbrUcFphA_QEL_xFm2";
       const BUCKET_NAME = "user-chat-attachments";
+      const FIREBASE_CONFIG = {"apiKey":"AIzaSyDcbekuMmpM5thGVm5VVf64univ8YHscec","authDomain":"user-live-chat-web.firebaseapp.com","projectId":"user-live-chat-web","messagingSenderId":"122086002857","appId":"1:122086002857:web:f4a0459c8be0bd3d58d9b8"};
+      const FCM_VAPID_PUBLIC_KEY = "BCuMdGqmmWV_9T395jf5mwBjhAkeRzotyOPvPAWdmm67RbILiv6bMYVWIt6za05GWSHENet4p2X8PhYFOkmw7OI";
+      const PUSH_REGISTER_URL = SUPABASE_URL + "/functions/v1/register-user-chat-push";
 
       const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
       const MAX_DOC_BYTES   = 25 * 1024 * 1024;
@@ -356,6 +362,7 @@
       const el = {
         banner: document.getElementById("banner"),
         statusText: document.getElementById("statusText"),
+        enableNotificationsBtn: document.getElementById("enableNotificationsBtn"),
         startBox: document.getElementById("startBox"),
         startForm: document.getElementById("startForm"),
         phoneInput: document.getElementById("phoneInput"),
@@ -433,6 +440,74 @@
         }
         if (file.size > MAX_DOC_BYTES) return "فائل 25 MB سے بڑی نہیں ہو سکتی۔";
         return null;
+      }
+
+      let firebaseMessaging = null;
+      let pushServiceWorker = null;
+      let foregroundPushListenerReady = false;
+
+      async function preparePushMessaging() {
+        if (!("serviceWorker" in navigator) || !("Notification" in window) || !window.firebase || !firebase.messaging) {
+          throw new Error("اس براؤزر میں ویب نوٹیفکیشن سپورٹ موجود نہیں۔ Chrome میں چیٹ کھولیں۔");
+        }
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseMessaging = firebase.messaging();
+        pushServiceWorker = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+        if (!foregroundPushListenerReady) {
+          firebaseMessaging.onMessage(async (payload) => {
+            const data = payload && payload.data ? payload.data : {};
+            try {
+              await pushServiceWorker.showNotification(data.title || "لائیو چیٹ: نیا جواب", {
+                body: data.body || "آپ کو نیا پیغام موصول ہوا ہے۔",
+                data: { url: data.url || location.origin + location.pathname },
+                tag: "user-chat-admin-reply",
+                renotify: true
+              });
+            } catch (err) { console.warn("Foreground notification failed", err); }
+          });
+          foregroundPushListenerReady = true;
+        }
+        return firebaseMessaging;
+      }
+
+      async function enableUserNotifications() {
+        if (!state.threadId) { showBanner("warn", "پہلے اپنی چیٹ شروع کریں، پھر نوٹیفکیشن آن کریں۔"); return; }
+        el.enableNotificationsBtn.disabled = true;
+        try {
+          if (!("Notification" in window)) throw new Error("یہ براؤزر نوٹیفکیشن سپورٹ نہیں کرتا۔ Chrome استعمال کریں۔");
+          let permission = Notification.permission;
+          if (permission !== "granted") permission = await Notification.requestPermission();
+          if (permission !== "granted") throw new Error("اجازت نہیں ملی۔ براؤزر کی Site Settings میں Notifications کو Allow کریں۔");
+          const messaging = await preparePushMessaging();
+          const token = await messaging.getToken({ vapidKey: FCM_VAPID_PUBLIC_KEY, serviceWorkerRegistration: pushServiceWorker });
+          if (!token) throw new Error("نوٹیفکیشن ٹوکن حاصل نہیں ہو سکا۔");
+          const response = await fetch(PUSH_REGISTER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+            body: JSON.stringify({ thread_id: state.threadId, fcm_token: token })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.ok) throw new Error(result.error || "نوٹیفکیشن رجسٹر نہیں ہو سکا۔");
+          el.enableNotificationsBtn.textContent = "✓ نوٹیفکیشن آن";
+          showBanner("", "");
+        } catch (err) {
+          showBanner("error", err && err.message ? err.message : "نوٹیفکیشن آن نہیں ہو سکے۔");
+        } finally { el.enableNotificationsBtn.disabled = false; }
+      }
+
+      async function refreshGrantedPushRegistration() {
+        if (!state.threadId || !("Notification" in window) || Notification.permission !== "granted") return;
+        try {
+          const messaging = await preparePushMessaging();
+          const token = await messaging.getToken({ vapidKey: FCM_VAPID_PUBLIC_KEY, serviceWorkerRegistration: pushServiceWorker });
+          if (!token) return;
+          await fetch(PUSH_REGISTER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+            body: JSON.stringify({ thread_id: state.threadId, fcm_token: token })
+          });
+          el.enableNotificationsBtn.textContent = "✓ نوٹیفکیشن آن";
+        } catch (err) { console.warn("Push token refresh failed", err); }
       }
 
       async function checkIsBlocked() {
@@ -672,6 +747,7 @@
         el.statusText.textContent = state.phone || "آن لائن";
         await loadMessages(false);
         startRealtimeAndPolling();
+        refreshGrantedPushRegistration();
       }
 
       el.startForm.addEventListener("submit", async (e) => {
@@ -689,6 +765,7 @@
         }
       });
 
+      el.enableNotificationsBtn.addEventListener("click", enableUserNotifications);
       el.attachBtn.addEventListener("click", () => el.fileInput.click());
       el.clearFileBtn.addEventListener("click", clearFile);
 
@@ -810,6 +887,7 @@
         el.msgInput.style.height = Math.min(el.msgInput.scrollHeight, 100) + "px";
       });
 
+      if ("Notification" in window && Notification.permission === "granted") el.enableNotificationsBtn.textContent = "✓ نوٹیفکیشن آن";
       const savedPhone = localStorage.getItem(STORAGE_PHONE_KEY);
       if (savedPhone) {
         el.phoneInput.value = savedPhone;

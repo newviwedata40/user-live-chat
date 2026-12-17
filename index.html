@@ -447,8 +447,16 @@
       let foregroundPushListenerReady = false;
 
       async function preparePushMessaging() {
-        if (!("serviceWorker" in navigator) || !("Notification" in window) || !window.firebase || !firebase.messaging) {
-          throw new Error("اس براؤزر میں ویب نوٹیفکیشن سپورٹ موجود نہیں۔ Chrome میں چیٹ کھولیں۔");
+        const missing = [];
+        if (!window.isSecureContext) missing.push("محفوظ HTTPS کنکشن");
+        if (!("serviceWorker" in navigator)) missing.push("Service Worker");
+        if (!("PushManager" in window)) missing.push("Push API (PushManager)");
+        if (!("Notification" in window)) missing.push("Notification API");
+        if (missing.length) {
+          throw new Error("اس براؤزر میں ویب Push نوٹیفکیشن کے لیے یہ سہولت دستیاب نہیں: " + missing.join("، ") + "۔ صرف عام ویب سائٹ نوٹیفکیشن کی اجازت کافی نہیں ہوتی۔");
+        }
+        if (!window.firebase || typeof firebase.messaging !== "function") {
+          throw new Error("Firebase Messaging SDK لوڈ نہیں ہو سکی۔ صفحہ دوبارہ کھول کر کوشش کریں۔");
         }
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         firebaseMessaging = firebase.messaging();
@@ -474,7 +482,7 @@
         if (!state.threadId) { showBanner("warn", "پہلے اپنی چیٹ شروع کریں، پھر نوٹیفکیشن آن کریں۔"); return; }
         el.enableNotificationsBtn.disabled = true;
         try {
-          if (!("Notification" in window)) throw new Error("یہ براؤزر نوٹیفکیشن سپورٹ نہیں کرتا۔ Chrome استعمال کریں۔");
+          if (!("Notification" in window)) throw new Error("یہ براؤزر اس ویب سائٹ کو Notification API فراہم نہیں کر رہا۔ عام ویب سائٹ نوٹیفکیشن کی اجازت اس سے مختلف ہو سکتی ہے۔");
           let permission = Notification.permission;
           if (permission !== "granted") permission = await Notification.requestPermission();
           if (permission !== "granted") throw new Error("اجازت نہیں ملی۔ براؤزر کی Site Settings میں Notifications کو Allow کریں۔");

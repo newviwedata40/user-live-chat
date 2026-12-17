@@ -82,7 +82,7 @@
 
     .header-sub { font-size: 12px; opacity: 0.9; }
     .header-actions { display:flex; align-items:center; gap:8px; }
-    .notify-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 11px; font:600 12px inherit; cursor:pointer; white-space:nowrap; }
+    .notify-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 11px; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .notify-btn:disabled { opacity:.75; cursor:default; }
 
     .banner {
@@ -452,7 +452,7 @@
         }
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         firebaseMessaging = firebase.messaging();
-        pushServiceWorker = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+        pushServiceWorker = await navigator.serviceWorker.register("firebase-messaging-sw.js");
         if (!foregroundPushListenerReady) {
           firebaseMessaging.onMessage(async (payload) => {
             const data = payload && payload.data ? payload.data : {};

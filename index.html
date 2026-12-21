@@ -389,6 +389,7 @@
         messages: [],
         selectedFile: null,
         previewUrl: null,
+        signedUrlCache: new Map(),
         channel: null,
         pollTimer: null,
         busy: false
@@ -571,8 +572,11 @@
 
       async function getSignedUrl(filePath) {
         if (!filePath) return null;
+        const cached = state.signedUrlCache.get(filePath);
+        if (cached && cached.expiresAt > Date.now()) return cached.url;
         const { data, error } = await sb.storage.from(BUCKET_NAME).createSignedUrl(filePath, 3600);
         if (error || !data || !data.signedUrl) return null;
+        state.signedUrlCache.set(filePath, { url: data.signedUrl, expiresAt: Date.now() + 50 * 60 * 1000 });
         return data.signedUrl;
       }
 
@@ -597,56 +601,87 @@
       }
 
       async function renderMessages() {
-        const urlMap = new Map();
-        for (const m of state.messages) {
-          if (m.file_path && !m._localOnly) {
-            const u = await getSignedUrl(m.file_path);
-            if (u) urlMap.set(m.file_path, u);
+        const snapshot = state.messages.slice();
+        const area = el.messagesArea;
+        const wasNearBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 90;
+        const previousScrollTop = area.scrollTop;
+        if (!snapshot.length) {
+          if (!area.querySelector(".empty-state")) {
+            area.replaceChildren(Object.assign(document.createElement("div"), {
+              className: "empty-state",
+              textContent: "ابھی کوئی پیغام نہیں ہے۔"
+            }));
           }
+          return;
         }
 
-        const frag = document.createDocumentFragment();
-        for (const m of state.messages) {
+        const urlMap = new Map();
+        await Promise.all(snapshot.map(async (m) => {
+          if (m.file_path && !m._localOnly) {
+            const url = await getSignedUrl(m.file_path);
+            if (url) urlMap.set(m.file_path, url);
+          }
+        }));
+
+        const existing = new Map();
+        area.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
+          existing.set(node.dataset.messageId, node);
+        });
+
+        const orderedNodes = [];
+        for (const m of snapshot) {
+          const id = String(m.id || "");
+          let row = id ? existing.get(id) : null;
+          if (row) {
+            existing.delete(id);
+            const status = row.querySelector(".msg-status");
+            if (status && m._status) {
+              status.textContent = m._status === "sending" ? " • بھیجا جا رہا ہے" : (m._status === "failed" ? " • ناکام" : " • بھیج دیا گیا");
+              status.classList.toggle("failed", m._status === "failed");
+            }
+            orderedNodes.push(row);
+            continue;
+          }
+
           const side = m.sender === "admin" ? "admin" : "user";
-          const row = document.createElement("div");
+          row = document.createElement("div");
           row.className = "msg-row " + side;
+          if (id) row.dataset.messageId = id;
 
           const bubble = document.createElement("div");
           bubble.className = "bubble";
-
           if (m.body) {
-            const b = document.createElement("div");
-            b.className = "msg-body";
-            b.textContent = m.body;
-            bubble.appendChild(b);
+            const body = document.createElement("div");
+            body.className = "msg-body";
+            body.textContent = m.body;
+            bubble.appendChild(body);
           }
 
           if (m.file_name || m.file_path) {
             const box = document.createElement("div");
             box.className = "attach-box";
             const url = m.file_path ? urlMap.get(m.file_path) : null;
-            const isImg = (m.mime_type && m.mime_type.startsWith("image/")) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
-
+            const isImg = (m.mime_type && m.mime_type.startsWith("image/")) ||
+              /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
             if (isImg && url) {
               const img = document.createElement("img");
               img.src = url;
               img.alt = m.file_name || "تصویر";
+              img.loading = "lazy";
               box.appendChild(img);
             }
-
-            const fn = document.createElement("div");
-            fn.className = "ltr";
-            fn.textContent = m.file_name || "فائل";
-            box.appendChild(fn);
-
+            const name = document.createElement("div");
+            name.className = "ltr";
+            name.textContent = m.file_name || "فائل";
+            box.appendChild(name);
             if (url) {
-              const a = document.createElement("a");
-              a.className = "attach-link";
-              a.href = url;
-              a.target = "_blank";
-              a.rel = "noopener noreferrer";
-              a.textContent = "فائل کھولیں";
-              box.appendChild(a);
+              const link = document.createElement("a");
+              link.className = "attach-link";
+              link.href = url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = "فائل کھولیں";
+              box.appendChild(link);
             }
             bubble.appendChild(box);
           }
@@ -654,29 +689,43 @@
           const meta = document.createElement("div");
           meta.className = "msg-meta";
           meta.textContent = formatTime(m.created_at);
-
           if (side === "user") {
-            const st = document.createElement("span");
-            st.className = "msg-status";
+            const status = document.createElement("span");
+            status.className = "msg-status";
             if (m._status === "sending") {
-              st.textContent = " • بھیجا جا رہا ہے";
+              status.textContent = " • بھیجا جا رہا ہے";
             } else if (m._status === "failed") {
-              st.textContent = " • ناکام";
-              st.classList.add("failed");
+              status.textContent = " • ناکام";
+              status.classList.add("failed");
             } else {
-              st.textContent = " • بھیج دیا گیا";
+              status.textContent = " • بھیج دیا گیا";
             }
-            meta.appendChild(st);
+            meta.appendChild(status);
           }
-
           bubble.appendChild(meta);
           row.appendChild(bubble);
-          frag.appendChild(row);
+          orderedNodes.push(row);
         }
 
-        el.messagesArea.innerHTML = "";
-        el.messagesArea.appendChild(frag);
-        el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+        existing.forEach((node) => node.remove());
+        const empty = area.querySelector(".empty-state");
+        if (empty) empty.remove();
+
+        // Preserve existing DOM/image nodes. Only insert new rows or move rows
+        // when their chronological position actually changed.
+        let cursor = area.firstElementChild;
+        for (const node of orderedNodes) {
+          if (node === cursor) {
+            cursor = cursor.nextElementSibling;
+          } else {
+            area.insertBefore(node, cursor);
+          }
+        }
+        if (wasNearBottom) {
+          area.scrollTop = area.scrollHeight;
+        } else {
+          area.scrollTop = previousScrollTop;
+        }
       }
 
       function formatFileSize(bytes) {

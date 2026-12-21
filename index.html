@@ -410,6 +410,7 @@
         previewUrl: null,
         signedUrlCache: new Map(),
         loadMessagesVersion: 0,
+        renderMessagesVersion: 0,
         channel: null,
         pollTimer: null,
         busy: false
@@ -624,6 +625,8 @@
       }
 
       async function renderMessages() {
+        const renderVersion = ++state.renderMessagesVersion;
+        const threadId = state.threadId;
         const snapshot = state.messages.slice();
         const area = el.messagesArea;
         const wasNearBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 90;
@@ -645,6 +648,10 @@
             if (url) urlMap.set(m.file_path, url);
           }
         }));
+
+        // A newer Realtime update or chat switch may have started another render
+        // while signed URLs were loading. Never let this older snapshot replace it.
+        if (renderVersion !== state.renderMessagesVersion || threadId !== state.threadId) return;
 
         const existing = new Map();
         area.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
@@ -790,6 +797,8 @@
           state.pollTimer = null;
         }
 
+        let realtimeSubscribed = false;
+        let lastSafetySyncAt = Date.now();
         state.channel = sb
           .channel("user-chat-" + state.threadId)
           .on(
@@ -806,11 +815,29 @@
               }
             }
           )
-          .subscribe();
+          .on(
+            "postgres_changes",
+            { event: "DELETE", schema: "public", table: "chat_messages", filter: "thread_id=eq." + state.threadId },
+            async (payload) => {
+              const oldRow = payload && payload.old ? payload.old : null;
+              if (!oldRow || !oldRow.id) return;
+              state.messages = state.messages.filter((m) => String(m.id) !== String(oldRow.id));
+              await renderMessages();
+            }
+          )
+          .subscribe((status) => {
+            realtimeSubscribed = status === "SUBSCRIBED";
+          });
 
+        // Realtime carries inserts/deletes immediately. Keep a fast fallback only
+        // while disconnected, plus a 30-second reconciliation for missed events.
         state.pollTimer = setInterval(async () => {
           if (!state.threadId || document.hidden) return;
-          await loadMessages(true);
+          const now = Date.now();
+          if (!realtimeSubscribed || now - lastSafetySyncAt >= 30000) {
+            lastSafetySyncAt = now;
+            await loadMessages(true);
+          }
         }, 5000);
       }
 

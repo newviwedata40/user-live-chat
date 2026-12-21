@@ -390,6 +390,7 @@
         selectedFile: null,
         previewUrl: null,
         signedUrlCache: new Map(),
+        loadMessagesVersion: 0,
         channel: null,
         pollTimer: null,
         busy: false
@@ -582,12 +583,15 @@
 
       async function loadMessages(silent = false) {
         if (!state.threadId) return;
+        const loadVersion = ++state.loadMessagesVersion;
+        const threadId = state.threadId;
         const { data, error } = await sb
           .from("chat_messages")
           .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
-          .eq("thread_id", state.threadId)
+          .eq("thread_id", threadId)
           .order("created_at", { ascending: true });
 
+        if (loadVersion !== state.loadMessagesVersion || threadId !== state.threadId) return;
         if (error) {
           if (!silent) showBanner("error", "پیغامات لوڈ نہیں ہو سکے: " + error.message);
           return;
@@ -912,11 +916,6 @@
             .single();
 
           if (error) throw new Error("پیغام محفوظ نہیں ہو سکا: " + error.message);
-
-          await sb
-            .from("chat_threads")
-            .update({ last_activity_at: new Date().toISOString() })
-            .eq("id", state.threadId);
 
           state.messages = state.messages.filter((m) => m.id !== tempId);
           if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {

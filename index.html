@@ -372,9 +372,32 @@
       const MAX_APK_BYTES   = 50 * 1024 * 1024;
 
       const STORAGE_PHONE_KEY = "ulc_user_phone_v1";
+      const LEGACY_AUTH_STORAGE_KEY = "sb-yuerxszhnagcsxnclval-auth-token";
+      const USER_AUTH_STORAGE_KEY = "sb-yuerxszhnagcsxnclval-user-auth-token";
+
+      // Migrate the old shared session only when it is clearly an anonymous visitor.
+      // Never copy an administrator's session into the public chat client.
+      try {
+        if (!localStorage.getItem(USER_AUTH_STORAGE_KEY)) {
+          const legacy = localStorage.getItem(LEGACY_AUTH_STORAGE_KEY);
+          if (legacy) {
+            const parsed = JSON.parse(legacy);
+            const legacyUser = parsed && parsed.user;
+            if (legacyUser && (legacyUser.is_anonymous === true || !legacyUser.email)) {
+              localStorage.setItem(USER_AUTH_STORAGE_KEY, legacy);
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Legacy visitor session migration skipped:", error);
+      }
 
       const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true }
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          storageKey: USER_AUTH_STORAGE_KEY
+        }
       });
 
       const el = {

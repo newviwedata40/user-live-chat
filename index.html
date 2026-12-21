@@ -410,6 +410,7 @@
         previewUrl: null,
         signedUrlCache: new Map(),
         loadMessagesVersion: 0,
+        renderMessagesVersion: 0,
         channel: null,
         pollTimer: null,
         busy: false
@@ -639,12 +640,17 @@
         }
 
         const urlMap = new Map();
+        const renderVersion = ++state.renderMessagesVersion;
         await Promise.all(snapshot.map(async (m) => {
           if (m.file_path && !m._localOnly) {
             const url = await getSignedUrl(m.file_path);
             if (url) urlMap.set(m.file_path, url);
           }
         }));
+
+        // A newer render may have started while signed URLs were being fetched.
+        // Do not let this older snapshot remove or overwrite newer realtime rows.
+        if (renderVersion !== state.renderMessagesVersion) return;
 
         const existing = new Map();
         area.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
@@ -790,6 +796,9 @@
           state.pollTimer = null;
         }
 
+        let realtimeSubscribed = false;
+        let lastSafetySyncAt = Date.now();
+
         state.channel = sb
           .channel("user-chat-" + state.threadId)
           .on(
@@ -806,11 +815,19 @@
               }
             }
           )
-          .subscribe();
+          .subscribe((status) => {
+            realtimeSubscribed = status === "SUBSCRIBED";
+          });
 
+        // Keep a 5-second fallback only while Realtime is disconnected. When it is
+        // healthy, retain a 30-second safety sync so admin-side deletions are noticed.
         state.pollTimer = setInterval(async () => {
           if (!state.threadId || document.hidden) return;
-          await loadMessages(true);
+          const now = Date.now();
+          if (!realtimeSubscribed || now - lastSafetySyncAt >= 30000) {
+            lastSafetySyncAt = now;
+            await loadMessages(true);
+          }
         }, 5000);
       }
 

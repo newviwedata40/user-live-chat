@@ -85,6 +85,12 @@
     .notify-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 11px; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .notify-btn:disabled { opacity:.75; cursor:default; }
     .remove-number-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 10px; font-family:"Inter",system-ui,sans-serif; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    @media (max-width:380px) {
+      .header { padding-left:9px; padding-right:9px; gap:5px; }
+      .header-actions { gap:4px; }
+      .notify-btn, .remove-number-btn { padding:7px 7px; font-size:10px; }
+      .header-title { font-size:15px; }
+    }
 
     .banner {
       display: none;

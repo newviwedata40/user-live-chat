@@ -84,6 +84,7 @@
     .header-actions { display:flex; align-items:center; gap:8px; }
     .notify-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 11px; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .notify-btn:disabled { opacity:.75; cursor:default; }
+    .remove-number-btn { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:8px 10px; font-family:"Inter",system-ui,sans-serif; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; }
 
     .banner {
       display: none;
@@ -306,7 +307,7 @@
         <h1 class="header-title">لائیو چیٹ سپورٹ</h1>
         <div id="statusText" class="header-sub">تیار</div>
       </div>
-      <div class="header-actions"><button id="enableNotificationsBtn" class="notify-btn" type="button">🔔 نوٹیفکیشن آن</button></div>
+      <div class="header-actions"><button id="enableNotificationsBtn" class="notify-btn" type="button">🔔 نوٹیفکیشن آن</button><button id="removeNumberBtn" class="remove-number-btn" type="button">Number Remove</button></div>
     </div>
     <div id="banner" class="banner"></div>
 
@@ -374,6 +375,7 @@
         banner: document.getElementById("banner"),
         statusText: document.getElementById("statusText"),
         enableNotificationsBtn: document.getElementById("enableNotificationsBtn"),
+        removeNumberBtn: document.getElementById("removeNumberBtn"),
         startBox: document.getElementById("startBox"),
         startForm: document.getElementById("startForm"),
         phoneInput: document.getElementById("phoneInput"),
@@ -838,6 +840,15 @@
       });
 
       el.enableNotificationsBtn.addEventListener("click", enableUserNotifications);
+      el.removeNumberBtn.addEventListener("click", () => {
+        if (!localStorage.getItem(STORAGE_PHONE_KEY)) {
+          showBanner("warn", "کوئی محفوظ شدہ نمبر موجود نہیں ہے۔");
+          return;
+        }
+        if (!window.confirm("Remove the saved phone number and return to the phone entry screen?")) return;
+        localStorage.removeItem(STORAGE_PHONE_KEY);
+        location.reload();
+      });
       el.attachBtn.addEventListener("click", () => el.fileInput.click());
       el.clearFileBtn.addEventListener("click", clearFile);
 

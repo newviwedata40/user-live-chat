@@ -534,9 +534,16 @@
           const messaging = await preparePushMessaging();
           const token = await messaging.getToken({ vapidKey: FCM_VAPID_PUBLIC_KEY, serviceWorkerRegistration: pushServiceWorker });
           if (!token) throw new Error("نوٹیفکیشن ٹوکن حاصل نہیں ہو سکا۔");
+          const { data: sessionData } = await sb.auth.getSession();
+          const session = sessionData && sessionData.session;
+          if (!session || !session.access_token) throw new Error("چیٹ سیشن ختم ہو گیا ہے، دوبارہ چیٹ شروع کریں۔");
           const response = await fetch(PUSH_REGISTER_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + session.access_token
+            },
             body: JSON.stringify({ thread_id: state.threadId, fcm_token: token })
           });
           const result = await response.json().catch(() => ({}));
@@ -554,9 +561,16 @@
           const messaging = await preparePushMessaging();
           const token = await messaging.getToken({ vapidKey: FCM_VAPID_PUBLIC_KEY, serviceWorkerRegistration: pushServiceWorker });
           if (!token) return;
+          const { data: sessionData } = await sb.auth.getSession();
+          const session = sessionData && sessionData.session;
+          if (!session || !session.access_token) return;
           await fetch(PUSH_REGISTER_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + session.access_token
+            },
             body: JSON.stringify({ thread_id: state.threadId, fcm_token: token })
           });
           el.enableNotificationsBtn.textContent = "✓ نوٹیفکیشن آن";

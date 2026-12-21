@@ -625,6 +625,7 @@
       }
 
       async function renderMessages() {
+        const renderVersion = ++state.renderMessagesVersion;
         const snapshot = state.messages.slice();
         const area = el.messagesArea;
         const wasNearBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 90;
@@ -640,7 +641,6 @@
         }
 
         const urlMap = new Map();
-        const renderVersion = ++state.renderMessagesVersion;
         await Promise.all(snapshot.map(async (m) => {
           if (m.file_path && !m._localOnly) {
             const url = await getSignedUrl(m.file_path);
